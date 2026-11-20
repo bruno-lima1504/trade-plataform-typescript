@@ -1,0 +1,33 @@
+{
+  "name": "formacao-arquitetura-de-software",
+  "version": "1.0.0",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "vitest",
+    "test:watch": "vitest --watch",
+    "test:coverage": "vitest --coverage",
+    "services:up": "docker compose -f docker/docker-compose.yaml up -d",
+    "services:down": "docker compose -f docker/docker-compose.yaml down -v"
+  },
+  "dependencies": {
+    "@hapi/hapi": "^21.4.13",
+    "@types/hapi__hapi": "^20.0.13",
+    "axios": "^1.20.0",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "pg-promise": "^12.7.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.6",
+    "@types/sinon": "^22.0.2",
+    "@vitest/coverage-v8": "^5.0.3",
+    "prettier": "^3.9.10",
+    "sinon": "^22.1.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
+  }
+}
