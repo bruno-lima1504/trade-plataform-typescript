@@ -1,6 +1,7 @@
 import type AccountGateway from "../../infra/gateway/AccountGateway.ts";
 import type PaymentGateway from "../../infra/gateway/PaymentGateway.ts";
 import type WalletRepository from "../../infra/repository/WalletRepository.ts";
+import { retry } from "../../infra/util/retry.ts";
 import type UseCase from "./UseCase.ts";
 
 export class Deposit implements UseCase {
@@ -19,15 +20,22 @@ export class Deposit implements UseCase {
       creditCardCvv: input.creditCardCvv,
       amount: input.quantity,
     };
-    const outputProcessTransaction =
-      await this.paymentGateway.processTransaction(inputProcessTransaction);
-    if (outputProcessTransaction.autorizada === "1") {
-      const wallet = await this.walletRepository.getByAccountId(
-        account.accountId,
-      );
-      wallet.deposit(input.assetId, input.quantity);
-      await this.walletRepository.update(wallet);
-    }
+    await retry(
+      async () => {
+        console.log("PaymentGateway");
+        const outputProcessTransaction =
+          await this.paymentGateway.processTransaction(inputProcessTransaction);
+        if (outputProcessTransaction.autorizada === "1") {
+          const wallet = await this.walletRepository.getByAccountId(
+            account.accountId,
+          );
+          wallet.deposit(input.assetId, input.quantity);
+          await this.walletRepository.update(wallet);
+        }
+      },
+      5,
+      500,
+    );
   }
 }
 

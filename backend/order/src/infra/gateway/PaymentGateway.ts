@@ -8,6 +8,7 @@ export class PaymentGatewayHttp implements PaymentGateway {
   constructor(readonly httpClient: HttpClient) {}
 
   async processTransaction(input: Input): Promise<any> {
+    if (Math.random() > 0.5) throw new Error("Out of Service");
     const [month, year] = input.creditCardExpDate.split("/");
     const creditCard = {
       nome_cartao: input.creditCardHolder,
@@ -21,10 +22,10 @@ export class PaymentGatewayHttp implements PaymentGateway {
 
     const headers = {
       "Content-Type": "application/json;charset=UTF-8",
-      "X-CHAVE": "e9db986de751de918ca19a1c377f0b7c313915f8",
+      "X-CHAVE": "7f3115a28525cad7743858094290a850aadd232c",
     };
     const outputCreateToken = await this.httpClient.post(
-      `https://sandbox.pjbank.com.br/recebimentos/e0727263cc7a983f0aae5411ad86c5a144b8ed28/tokens`,
+      `https://sandbox.pjbank.com.br/recebimentos/93f436323d62314a51a3ad9b6785077b2ec3af1b/tokens`,
       creditCard,
       headers,
     );
@@ -36,7 +37,7 @@ export class PaymentGatewayHttp implements PaymentGateway {
       descricao_pagamento: "",
     };
     const outputCreateTransaction = await this.httpClient.post(
-      `https://sandbox.pjbank.com.br/recebimentos/e0727263cc7a983f0aae5411ad86c5a144b8ed28/transacoes`,
+      `https://sandbox.pjbank.com.br/recebimentos/93f436323d62314a51a3ad9b6785077b2ec3af1b/transacoes`,
       transaction,
       headers,
     );
@@ -46,6 +47,10 @@ export class PaymentGatewayHttp implements PaymentGateway {
 
 export class PaymentGatewayFake implements PaymentGateway {
   async processTransaction(input: Input): Promise<any> {
+    console.log("PaymentGatewayFake");
+    const teste = Math.random();
+    console.log(teste);
+    if (teste > 0.5) throw new Error("Out of Service");
     return {
       autorizada: "1",
     };

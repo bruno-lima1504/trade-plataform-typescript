@@ -30,6 +30,8 @@ beforeEach(async () => {
 
 test("Deve fazer dois depósitos do mesmo tipo de recurso em uma conta", async () => {
   const paymentGateway = new PaymentGatewayFake();
+  // const httpClient = new FetchAdapter();
+  // const paymentGateway = new PaymentGateway(httpClient);
   const deposit = new Deposit(accountGateway, walletRepository, paymentGateway);
   const inputSignup = {
     name: "John Doe",
