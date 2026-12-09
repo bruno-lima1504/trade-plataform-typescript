@@ -8,7 +8,7 @@ export class PaymentGatewayHttp implements PaymentGateway {
   constructor(readonly httpClient: HttpClient) {}
 
   async processTransaction(input: Input): Promise<any> {
-    if (Math.random() > 0.5) throw new Error("Out of Service");
+    //throw new Error("Out of Service");
     const [month, year] = input.creditCardExpDate.split("/");
     const creditCard = {
       nome_cartao: input.creditCardHolder,
@@ -47,10 +47,6 @@ export class PaymentGatewayHttp implements PaymentGateway {
 
 export class PaymentGatewayFake implements PaymentGateway {
   async processTransaction(input: Input): Promise<any> {
-    console.log("PaymentGatewayFake");
-    const teste = Math.random();
-    console.log(teste);
-    if (teste > 0.5) throw new Error("Out of Service");
     return {
       autorizada: "1",
     };

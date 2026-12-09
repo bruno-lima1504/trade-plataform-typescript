@@ -14,6 +14,10 @@ import type AccountGateway from "../../src/infra/gateway/AccountGateway.ts";
 import { AccountGatewayHttp } from "../../src/infra/gateway/AccountGateway.ts";
 import { Deposit } from "../../src/application/usecase /Deposit.ts";
 import { GetWallet } from "../../src/application/usecase /GetWallet.ts";
+import {
+  PaymentGatewayFakeProcessor,
+  PaymentGatewayHttpProcessor,
+} from "../../src/infra/util/fallback.ts";
 
 let databaseConnection: DatabaseConnection;
 let walletRepository: WalletRepository;
@@ -29,10 +33,17 @@ beforeEach(async () => {
 });
 
 test("Deve fazer dois depósitos do mesmo tipo de recurso em uma conta", async () => {
-  const paymentGateway = new PaymentGatewayFake();
-  // const httpClient = new FetchAdapter();
-  // const paymentGateway = new PaymentGateway(httpClient);
-  const deposit = new Deposit(accountGateway, walletRepository, paymentGateway);
+  // const paymentGateway = new PaymentGatewayFake();
+  const httpClient = new FetchAdapter();
+  const paymentGateway = new PaymentGatewayHttp(httpClient);
+  const paymentProcessorB = new PaymentGatewayFakeProcessor(undefined);
+  const paymentProcessorA = new PaymentGatewayHttpProcessor(paymentProcessorB);
+  const deposit = new Deposit(
+    accountGateway,
+    walletRepository,
+    paymentGateway,
+    paymentProcessorA,
+  );
   const inputSignup = {
     name: "John Doe",
     email: "john.doe@gmail.com",
@@ -61,7 +72,14 @@ test("Deve fazer um depósito em uma conta spy", async () => {
   // const httpClient = new FetchAdapter();
   //const paymentGateway = new PaymentGatewayHttp(httpClient);
   const paymentGateway = new PaymentGatewayFake();
-  const deposit = new Deposit(accountGateway, walletRepository, paymentGateway);
+  const paymentProcessorB = new PaymentGatewayFakeProcessor(undefined);
+  const paymentProcessorA = new PaymentGatewayHttpProcessor(paymentProcessorB);
+  const deposit = new Deposit(
+    accountGateway,
+    walletRepository,
+    paymentGateway,
+    paymentProcessorA,
+  );
   const processTransactionSpy = sinon.spy(
     PaymentGatewayFake.prototype,
     "processTransaction",
@@ -143,7 +161,14 @@ test("Deve fazer um depósito em uma conta mock", async () => {
 
 test("Deve fazer um depósito em uma conta com fake", async () => {
   const paymentGateway = new PaymentGatewayFake();
-  const deposit = new Deposit(accountGateway, walletRepository, paymentGateway);
+  const paymentProcessorB = new PaymentGatewayFakeProcessor(undefined);
+  const paymentProcessorA = new PaymentGatewayHttpProcessor(paymentProcessorB);
+  const deposit = new Deposit(
+    accountGateway,
+    walletRepository,
+    paymentGateway,
+    paymentProcessorA,
+  );
   const inputSignup = {
     name: "John Doe",
     email: "john.doe@gmail.com",

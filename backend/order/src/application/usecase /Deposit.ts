@@ -1,6 +1,8 @@
 import type AccountGateway from "../../infra/gateway/AccountGateway.ts";
 import type PaymentGateway from "../../infra/gateway/PaymentGateway.ts";
 import type WalletRepository from "../../infra/repository/WalletRepository.ts";
+import type PaymentProcessor from "../../infra/util/fallback.ts";
+import { PaymentGatewayHttpProcessor } from "../../infra/util/fallback.ts";
 import { retry } from "../../infra/util/retry.ts";
 import type UseCase from "./UseCase.ts";
 
@@ -9,6 +11,9 @@ export class Deposit implements UseCase {
     readonly accountGateway: AccountGateway,
     readonly walletRepository: WalletRepository,
     readonly paymentGateway: PaymentGateway,
+    readonly paymentProcessor: PaymentProcessor = new PaymentGatewayHttpProcessor(
+      undefined,
+    ),
   ) {}
 
   async execute(input: Input): Promise<void> {
@@ -20,22 +25,33 @@ export class Deposit implements UseCase {
       creditCardCvv: input.creditCardCvv,
       amount: input.quantity,
     };
-    await retry(
-      async () => {
-        console.log("PaymentGateway");
-        const outputProcessTransaction =
-          await this.paymentGateway.processTransaction(inputProcessTransaction);
-        if (outputProcessTransaction.autorizada === "1") {
-          const wallet = await this.walletRepository.getByAccountId(
-            account.accountId,
-          );
-          wallet.deposit(input.assetId, input.quantity);
-          await this.walletRepository.update(wallet);
-        }
-      },
-      5,
-      500,
-    );
+    // mantive a estrutura do retry antes de adicionarmos o falback
+    // await retry(
+    //   async () => {
+    //     console.log("PaymentGateway");
+    //     const outputProcessTransaction =
+    //       await this.paymentGateway.processTransaction(inputProcessTransaction);
+    //     if (outputProcessTransaction.autorizada === "1") {
+    //       const wallet = await this.walletRepository.getByAccountId(
+    //         account.accountId,
+    //       );
+    //       wallet.deposit(input.assetId, input.quantity);
+    //       await this.walletRepository.update(wallet);
+    //     }
+    //   },
+    //   5,
+    //   500,
+    // );
+
+    const outputProcessTransaction =
+      await this.paymentProcessor.processTransaction(inputProcessTransaction);
+    if (outputProcessTransaction.autorizada === "1") {
+      const wallet = await this.walletRepository.getByAccountId(
+        account.accountId,
+      );
+      wallet.deposit(input.assetId, input.quantity);
+      await this.walletRepository.update(wallet);
+    }
   }
 }
 
