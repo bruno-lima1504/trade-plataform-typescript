@@ -16,35 +16,48 @@ import OrderHandler from "./infra/handler/OrderHandler.ts";
 import { FetchAdapter } from "./infra/http/HttpClient.ts";
 import { ExpressAdapter } from "./infra/http/HttpServer.ts";
 import ORM from "./infra/orm/ORM.ts";
+import { RabbitMQAddapter } from "./infra/queue/Queue.ts";
 import { OrderRepositoryDatabase } from "./infra/repository/OrderRepository.ts";
 import { TradeRepositoryDatabase } from "./infra/repository/TradeRepository.ts";
 import { WalletRepositoryDatabase } from "./infra/repository/WalletRepository.ts";
 
-const databaseConnection = new PgPromiseAdapter();
-const httpServer = new ExpressAdapter();
-const httpClient = new FetchAdapter();
-const mediator = new Mediator();
-const orm = new ORM(databaseConnection);
-const book = new Book("BTC-USD");
-const orderRepository = new OrderRepositoryDatabase(databaseConnection);
-const tradeRepository = new TradeRepositoryDatabase(databaseConnection);
-const walletRepository = new WalletRepositoryDatabase(databaseConnection);
-const paymentGateway = new PaymentGatewayHttp(httpClient);
-const AccountGateway = new AccountGatewayHttp(httpClient);
-const matchingEngineGateway = new MatchingEngineGatewayHttp(httpClient);
-const deposit = new Deposit(AccountGateway, walletRepository, paymentGateway);
-const executeOrder = new ExecuteOrder(orderRepository, tradeRepository);
-const placeOrder = new PlaceOrder(AccountGateway, orderRepository, mediator);
-const getOrder = new GetOrder(orderRepository);
-const fillOrder = new FillOrder(orderRepository);
-const createTrade = new CreateTrade(tradeRepository);
-new OrderHandler(
-  mediator,
-  executeOrder,
-  book,
-  orderRepository,
-  matchingEngineGateway,
-);
-new BookHandler(book, fillOrder, createTrade);
-new OrderController(httpServer, placeOrder, getOrder, fillOrder, createTrade);
-httpServer.listen(3001);
+async function main() {
+  const databaseConnection = new PgPromiseAdapter();
+  const httpServer = new ExpressAdapter();
+  const queue = new RabbitMQAddapter();
+  await queue.connect();
+  await queue.setup("orderPlaced", "orderPlaced.insertOrder");
+  await queue.setup("orderFilled", "orderFilled.fillOrder");
+  await queue.setup("tradeCreated", "tradeCreated.createTrade");
+  const httpClient = new FetchAdapter();
+  const mediator = new Mediator();
+  const orm = new ORM(databaseConnection);
+  const book = new Book("BTC-USD");
+  const orderRepository = new OrderRepositoryDatabase(databaseConnection);
+  const tradeRepository = new TradeRepositoryDatabase(databaseConnection);
+  const walletRepository = new WalletRepositoryDatabase(databaseConnection);
+  const paymentGateway = new PaymentGatewayHttp(httpClient);
+  const AccountGateway = new AccountGatewayHttp(httpClient);
+  const matchingEngineGateway = new MatchingEngineGatewayHttp(httpClient);
+  const deposit = new Deposit(AccountGateway, walletRepository, paymentGateway);
+  const executeOrder = new ExecuteOrder(orderRepository, tradeRepository);
+  const placeOrder = new PlaceOrder(AccountGateway, orderRepository, mediator);
+  const getOrder = new GetOrder(orderRepository);
+  const fillOrder = new FillOrder(orderRepository);
+  const createTrade = new CreateTrade(tradeRepository);
+  new OrderHandler(
+    mediator,
+    executeOrder,
+    book,
+    orderRepository,
+    matchingEngineGateway,
+    queue,
+    fillOrder,
+    createTrade,
+  );
+  new BookHandler(book, fillOrder, createTrade);
+  new OrderController(httpServer, placeOrder, getOrder, fillOrder, createTrade);
+  httpServer.listen(3001);
+}
+
+main();

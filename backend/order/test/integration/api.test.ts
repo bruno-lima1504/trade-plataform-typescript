@@ -53,7 +53,7 @@ test("Deve executar uma ordem de compra com uma ordem de venda", async () => {
     },
   );
   const outputPlaceOrderSell = await responsePlaceOrderSell.json();
-  sleep(200);
+  await sleep(3000);
   const responseGetOrderBuy = await fetch(
     `http://localhost:3001/orders/${outputPlaceOrderBuy.orderId}`,
   );
